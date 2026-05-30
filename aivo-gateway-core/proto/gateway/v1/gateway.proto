@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package aivo.gateway.v1;
+
+option go_package = "internal/gen/gateway/v1;gatewayv1";
+
+import "google/protobuf/timestamp.proto";
+
+// ─── Shared ───────────────────────────────────────────────────────────────────
+
+message Empty {}
+
+// ─── Stats ───────────────────────────────────────────────────────────────────
+
+message GetDeveloperStatsRequest {
+  string organization_id = 1;
+}
+message GetDeveloperStatsResponse {
+  double       total_volume_idr = 1;
+  int64        total_transactions = 2;
+  double       aivo_revenue_idr = 3;
+  google.protobuf.Timestamp generated_at = 4;
+}
+
+// ─── Onramp ─────────────────────────────────────────────────────────────────
+
+message InitiateDirectSwapRequest {
+  string source_currency   = 1;
+  double fiat_amount        = 2;
+  string payment_method    = 3;
+  string target_chain      = 4;
+  string target_token      = 5;
+  string destination_wallet = 6;
+  string organization_id   = 7;
+}
+message InitiateDirectSwapResponse {
+  string aivo_tx_id = 1;
+  string payment_reference = 2;
+}
+
+// ─── Financials ─────────────────────────────────────────────────────────────
+
+message GetHighLevelFinancialsRequest {
+  string investor_auth_token = 1;
+}
+message GetHighLevelFinancialsResponse {
+  double  total_gtv_idr = 1;
+  double  net_revenue_idr = 2;
+  double  success_rate_percentage = 3;
+  double  active_organizations = 4;
+  google.protobuf.Timestamp generated_at = 5;
+}
+
+// ─── Developer Management ───────────────────────────────────────────────────
+
+message UpdateDeveloperStatusRequest {
+  string target_organization_id = 1;
+  string target_status           = 2;
+  string audit_reason            = 3;
+}
+message UpdateDeveloperStatusResponse {
+  string status = 1;
+  int64  updated_at = 2;
+}
+
+// ─── Circuit Breaker ────────────────────────────────────────────────────────
+
+message EmergencyCircuitBreakerRequest {
+  string chain = 1;
+  bool   halt_operations = 2;
+  string incident_log_ref = 3;
+}
+message EmergencyCircuitBreakerResponse {
+  bool system_halt_state = 1;
+  bool chain_halted = 2;
+}
+
+// ─── Service ────────────────────────────────────────────────────────────────
+
+service AivoInternalService {
+  rpc GetDeveloperStats(GetDeveloperStatsRequest) returns (GetDeveloperStatsResponse);
+  rpc InitiateDirectSwap(InitiateDirectSwapRequest) returns (InitiateDirectSwapResponse);
+  rpc GetHighLevelFinancials(GetHighLevelFinancialsRequest) returns (GetHighLevelFinancialsResponse);
+  rpc UpdateDeveloperStatus(UpdateDeveloperStatusRequest) returns (UpdateDeveloperStatusResponse);
+  rpc EmergencyCircuitBreaker(EmergencyCircuitBreakerRequest) returns (EmergencyCircuitBreakerResponse);
+}

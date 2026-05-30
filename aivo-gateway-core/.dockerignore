@@ -1,0 +1,12 @@
+# Prevent .git, tests, and docs from entering build context
+.git
+.gitignore
+**/*.md
+**/*_test.go
+tests/
+**/testdata/
+**/.github/
+**/docs/
+tmp/
+*.log
+.env*
