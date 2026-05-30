@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/aivo/gateway/internal/database"
 	"github.com/aivo/gateway/internal/model"
@@ -123,4 +124,39 @@ func (r *TransactionRepo) UpsertCircuitBreaker(ctx context.Context, chain string
 		ON CONFLICT (chain) DO UPDATE SET halt_state = $3, updated_at = NOW()`
 	_, err := r.db.Pool.Exec(ctx, query, "cb-"+chain, chain, haltState)
 	return err
+}
+
+// GetStuckPendingTxns returns transactions in PENDING_PAYMENT older than cutoff.
+func (r *TransactionRepo) GetStuckPendingTxns(ctx context.Context, cutoff time.Time) ([]model.Transaction, error) {
+	const query = `
+		SELECT id, organization_id, aivo_tx_id, xendit_invoice_id, xendit_external_id,
+			source_currency, fiat_amount, payment_method, target_chain, target_token,
+			destination_wallet, gross_amount_idr, aivo_fee_idr, net_settlement_idr,
+			estimated_crypto_payout, on_chain_tx_hash, status, kyc_status, offramp_account_type,
+			created_at, updated_at, paid_at
+		FROM global_topups
+		WHERE status = $1 AND created_at < $2
+		ORDER BY created_at ASC
+		LIMIT 100`
+	rows, err := r.db.Pool.Query(ctx, query, model.StatusPendingPayment, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var txns []model.Transaction
+	for rows.Next() {
+		var tx model.Transaction
+		if err := rows.Scan(
+			&tx.ID, &tx.OrganizationID, &tx.AivoTxID, &tx.XenditInvoiceID, &tx.XenditExternalID,
+			&tx.SourceCurrency, &tx.FiatAmount, &tx.PaymentMethod, &tx.TargetChain, &tx.TargetToken,
+			&tx.DestinationWallet, &tx.GrossAmountIDR, &tx.AivoFeeIDR, &tx.NetSettlementIDR,
+			&tx.EstimatedCryptoPayout, &tx.OnChainTxHash, &tx.Status, &tx.KYCStatus, &tx.OfframpAccountType,
+			&tx.CreatedAt, &tx.UpdatedAt, &tx.PaidAt,
+		); err != nil {
+			return nil, err
+		}
+		txns = append(txns, tx)
+	}
+	return txns, rows.Err()
 }

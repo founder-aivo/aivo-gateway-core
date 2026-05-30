@@ -56,3 +56,10 @@ func (c *Cache) Set(ctx context.Context, key string, value interface{}) error {
 func (c *Cache) SetWithTTL(ctx context.Context, key string, value interface{}, seconds int) error {
 	return c.Client.Set(ctx, key, value, 0).Err()
 }
+
+// RefreshableCache is an optional interface that cache implementations can satisfy
+// to signal that they support cache warming / refresh on startup.
+// It is a marker interface with no methods — satisfied by *Cache via embedding.
+type RefreshableCache interface {
+	isRefreshable()
+}

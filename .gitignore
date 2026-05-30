@@ -1,0 +1,17 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+
+# Go
+vendor/
+*.exe
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp

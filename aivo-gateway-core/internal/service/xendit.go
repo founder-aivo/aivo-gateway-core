@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/aivo/gateway/internal/cache"
@@ -12,18 +15,37 @@ import (
 )
 
 const (
-	maxInvoicePerHour   = 3
-	invoiceExpirySecs   = 900
+	maxInvoicePerHour    = 3
+	invoiceExpirySecs    = 900
 	liveTxStatusKeyPrefix = "live_tx_status:"
+	xenditBaseURL        = "https://api.xendit.co"
 )
 
 type XenditService struct {
-	repo  *repository.TransactionRepo
-	cache *cache.Cache
+	repo       *repository.TransactionRepo
+	cache      *cache.Cache
+	baseURL    string
+	secretKey  string
+	httpClient *http.Client
 }
 
 func NewXenditService(repo *repository.TransactionRepo, cache *cache.Cache) *XenditService {
-	return &XenditService{repo: repo, cache: cache}
+	return &XenditService{
+		repo:       repo,
+		cache:      cache,
+		baseURL:    xenditBaseURL,
+		secretKey:  "", // loaded from config via WithAPIKey
+		httpClient: &http.Client{Timeout: 10 * time.Second},
+	}
+}
+
+// WithAPIKey sets the Xendit API key (called after config load in main).
+func (s *XenditService) WithAPIKey(key string) {
+	s.secretKey = key
+}
+
+func basicAuth(key string) string {
+	return base64.StdEncoding.EncodeToString([]byte(key + ":"))
 }
 
 func (s *XenditService) CheckRateLimit(ctx context.Context, ipOrWallet string) (bool, int, error) {
@@ -86,6 +108,33 @@ func (s *XenditService) UpdateTxStatusInCache(ctx context.Context, txID string, 
 
 func (s *XenditService) GetTxStatusFromCache(ctx context.Context, txID string) (string, error) {
 	return s.cache.Get(ctx, liveTxStatusKeyPrefix+txID)
+}
+
+// CheckInvoiceStatus fetches the current status of an invoice from Xendit.
+func (s *XenditService) CheckInvoiceStatus(ctx context.Context, invoiceID string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", s.baseURL+"/v2/invoices/"+invoiceID, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Basic "+basicAuth(s.secretKey))
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("xendit returned %d", resp.StatusCode)
+	}
+
+	var result struct {
+		Status string `json:"status"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", err
+	}
+	return result.Status, nil
 }
 
 func (s *XenditService) HandleCallback(ctx context.Context, cb *model.XenditCallback2) (*model.XenditCallbackResponse, error) {
