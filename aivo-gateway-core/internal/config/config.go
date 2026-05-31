@@ -9,6 +9,7 @@ import (
 type Config struct {
 	// Server
 	ServerPort string
+	GRPCPort   string
 
 	// Postgres
 	DatabaseURL    string
@@ -28,11 +29,20 @@ type Config struct {
 	XenditInvoiceExpiryMin int
 
 	// RPC (Web3)
-	RPCBaseURL     string
-	RPCSolanaURL   string
+	RPCBaseURL              string
+	RPCSolanaURL            string
+	ValidationCloudRPCURL   string
 
 	// Security
 	JWTSecret string
+
+	// Internal gRPC / investor
+	InvestorAuthToken string
+
+	// Worker integration
+	WorkerURL              string
+	AivoOperationalWallet  string
+	CORSAllowOrigins       string
 
 	// Limits (B2C)
 	SwapMinIDR          float64
@@ -42,6 +52,10 @@ type Config struct {
 	B2BVAMaxIDR         float64
 	RateLimitMax        int
 	RateLimitWindowHrs  int
+
+	// Off-ramp on-chain verification
+	OfframpSkipTxVerify bool
+	OfframpIdrPerUSDC   float64
 }
 
 // Load reads all environment variables and returns a Config struct.
@@ -49,6 +63,7 @@ type Config struct {
 func Load() *Config {
 	return &Config{
 		ServerPort:           getEnv("SERVER_PORT", "3000"),
+		GRPCPort:             getEnv("GRPC_PORT", "50051"),
 		DatabaseURL:          required("DATABASE_URL"),
 		DatabaseMaxConns:     toIntEnv("DB_MAX_CONNS", 25),
 		DatabaseMinConns:     toIntEnv("DB_MIN_CONNS", 5),
@@ -58,9 +73,14 @@ func Load() *Config {
 		XenditAPIKey:         required("XENDIT_API_KEY"),
 		XenditCallbackSecret: getEnv("XENDIT_CALLBACK_SECRET", ""),
 		XenditInvoiceExpiryMin: toIntEnv("XENDIT_INVOICE_EXPIRY_MIN", 15),
-		RPCBaseURL:           getEnv("RPC_BASE_URL", "https://mainnet.base.org"),
-		RPCSolanaURL:         getEnv("RPC_SOLANA_URL", ""),
+		RPCBaseURL:            getEnv("RPC_BASE_URL", "https://mainnet.base.org"),
+		RPCSolanaURL:          getEnv("RPC_SOLANA_URL", ""),
+		ValidationCloudRPCURL: getEnv("VALIDATION_CLOUD_RPC_URL", ""),
 		JWTSecret:            required("JWT_SECRET"),
+		InvestorAuthToken:    getEnv("INVESTOR_AUTH_TOKEN", ""),
+		WorkerURL:            getEnv("WORKER_URL", "http://127.0.0.1:3001"),
+		AivoOperationalWallet: getEnv("AIVO_OPERATIONAL_WALLET", ""),
+		CORSAllowOrigins:     getEnv("CORS_ALLOW_ORIGINS", "https://aivo.sh,https://swap.aivo.sh,https://app.aivo.sh"),
 		SwapMinIDR:           toFloatEnv("SWAP_MIN_IDR", 10000),
 		SwapMaxIDR:           toFloatEnv("SWAP_MAX_IDR", 2000000),
 		B2BMinIDR:            toFloatEnv("B2B_MIN_IDR", 10000),
@@ -68,6 +88,8 @@ func Load() *Config {
 		B2BVAMaxIDR:          toFloatEnv("B2B_VA_MAX_IDR", 5000000000),
 		RateLimitMax:         toIntEnv("RATE_LIMIT_MAX", 3),
 		RateLimitWindowHrs:   toIntEnv("RATE_LIMIT_WINDOW_HRS", 1),
+		OfframpSkipTxVerify:  getEnv("OFFRAMP_SKIP_TX_VERIFY", "") == "true",
+		OfframpIdrPerUSDC:    toFloatEnv("OFFRAMP_IDR_PER_USDC", 16000),
 	}
 }
 
@@ -102,4 +124,12 @@ func toFloatEnv(key string, fallback float64) float64 {
 		}
 	}
 	return fallback
+}
+
+// SolanaRPCURL returns Validation Cloud RPC when set, otherwise RPC_SOLANA_URL.
+func (c *Config) SolanaRPCURL() string {
+	if c.ValidationCloudRPCURL != "" {
+		return c.ValidationCloudRPCURL
+	}
+	return c.RPCSolanaURL
 }

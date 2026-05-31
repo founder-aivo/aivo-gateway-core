@@ -69,8 +69,9 @@ func ParseDecimal(s string) (DecimalAmount, error) {
 type Organization struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
-	AccountType string    `json:"account_type"`
+	Tier        string    `json:"tier"`
 	KYCStatus   string    `json:"kyc_status"`
+	AccountType string    `json:"account_type"`
 	APIKeyHash  string    `json:"api_key_hash,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`

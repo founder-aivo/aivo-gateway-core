@@ -5,7 +5,6 @@ package gatewayv1
 import (
     "context"
 
-    "google.golang.org/grpc"
     "google.golang.org/grpc/codes"
     "google.golang.org/grpc/status"
 )
@@ -102,10 +101,4 @@ func (UnimplementedAivoInternalServiceServer) EmergencyCircuitBreaker(context.Co
     return nil, status.Errorf(codes.Unimplemented, "method EmergencyCircuitBreaker not implemented")
 }
 
-// RegisterAivoInternalServiceServer registers the gRPC service.
-func RegisterAivoInternalServiceServer(srv *grpc.Server, srv_ AivoInternalServiceServer) {
-    // In production this would be: pb.RegisterAivoInternalServiceServer(srv, &server{})
-    // For Phase 1: no-op — the service exists but won't be wired until Phase 4
-    _ = srv_
-    _ = srv
-}
+// RegisterAivoInternalServiceServer is implemented in register.go.

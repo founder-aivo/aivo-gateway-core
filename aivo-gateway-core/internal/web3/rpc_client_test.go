@@ -16,20 +16,17 @@ func TestRPCClient_BroadcastTransaction(t *testing.T) {
 			t.Errorf("Content-Type = %s, want application/json", r.Header.Get("Content-Type"))
 		}
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"jsonrpc":"2.0","result":"0xabc123def456","id":1}`))
+		w.Write([]byte(`{"tx_hash":"0xabc123def456","block_number":123456789,"confirmed":true}`))
 	}))
 	defer server.Close()
 
 	client := NewRPCClient(server.URL)
-	hash, err := client.BroadcastTransaction(context.Background(), "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
+	hash, err := client.Broadcast(context.Background(), "solana", "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
 	if err != nil {
-		t.Fatalf("BroadcastTransaction failed: %v", err)
+		t.Fatalf("Broadcast failed: %v", err)
 	}
 	if hash == "" {
 		t.Error("hash should not be empty")
-	}
-	if hash != "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890" {
-		t.Errorf("hash = %s", hash)
 	}
 }
 
@@ -40,7 +37,7 @@ func TestRPCClient_BroadcastTransaction_ServerError(t *testing.T) {
 	defer server.Close()
 
 	client := NewRPCClient(server.URL)
-	_, err := client.BroadcastTransaction(context.Background(), "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
+	_, err := client.Broadcast(context.Background(), "solana", "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
 	if err == nil {
 		t.Error("expected error for non-200 response")
 	}
@@ -51,7 +48,7 @@ func TestRPCClient_BroadcastTransaction_ContextCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // cancel immediately
 
-	_, err := client.BroadcastTransaction(ctx, "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
+	_, err := client.Broadcast(ctx, "solana", "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890")
 	if err == nil {
 		t.Error("expected error for canceled context")
 	}

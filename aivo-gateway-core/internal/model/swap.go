@@ -21,6 +21,7 @@ type SwapExecuteResponse2 struct {
 // SwapPaymentDetails for consumer-facing payment display.
 type SwapPaymentDetails struct {
 	Method   string `json:"method"`
+	QRString string `json:"qr_string,omitempty"`
 	Bank     string `json:"bank,omitempty"`
 	VANumber string `json:"va_number,omitempty"`
 	ExpiryAt int64  `json:"expiry_at"`
@@ -44,6 +45,8 @@ type XenditCallback2 struct {
 	PaymentMethod  string  `json:"payment_method"`
 	CreatedAt      string  `json:"created_at"`
 	PaidAt         string  `json:"paid_at,omitempty"`
+	Event          string  `json:"event,omitempty"`
+	DisbursementID string  `json:"disbursement_id,omitempty"`
 }
 
 // XenditCallbackResponse to 200-OK acknowledge Xendit callbacks.

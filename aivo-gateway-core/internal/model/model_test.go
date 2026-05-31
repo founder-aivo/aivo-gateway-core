@@ -209,7 +209,7 @@ func TestTransactionStruct(t *testing.T) {
 		RouteType:        "offramp",
 		GrossAmountIDR:   "100000.00",
 		AivoFeeIDR:       "2000.00",
-		NetSettlementIDR: "98000.00",
+		NetAmountIDR:     "98000.00",
 		Status:           "PENDING_PAYMENT",
 	}
 	if tx.AivoFeeIDR != "2000.00" || tx.Status != "PENDING_PAYMENT" {

@@ -4,25 +4,33 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"log/slog"
 
 	"github.com/aivo/gateway/internal/model"
+	"github.com/aivo/gateway/internal/repository"
 	"github.com/aivo/gateway/internal/service"
 	"github.com/gofiber/fiber/v2"
 )
 
 type CallbackHandler struct {
-	xendit *service.XenditService
-	repo   interface{}
-	logger *slog.Logger
-	secret string
+	xendit   *service.XenditService
+	webhooks *repository.WebhookRepo
+	logger   *slog.Logger
+	secret   string
 }
 
-func NewCallbackHandler(xendit *service.XenditService, webhookSecret string, logger *slog.Logger) *CallbackHandler {
+func NewCallbackHandler(
+	xendit *service.XenditService,
+	webhooks *repository.WebhookRepo,
+	webhookSecret string,
+	logger *slog.Logger,
+) *CallbackHandler {
 	return &CallbackHandler{
-		xendit: xendit,
-		secret: webhookSecret,
-		logger: logger,
+		xendit:   xendit,
+		webhooks: webhooks,
+		secret:   webhookSecret,
+		logger:   logger,
 	}
 }
 
@@ -38,6 +46,23 @@ func (h *CallbackHandler) HandleXenditCallback(c *fiber.Ctx) error {
 	if err := c.BodyParser(&cb); err != nil {
 		return model.RespondError(c, fiber.StatusBadRequest,
 			model.ErrCodeValidation, "Malformed callback JSON payload.")
+	}
+
+	webhookID := cb.ID
+	if webhookID == "" {
+		webhookID = fmt.Sprintf("%s:%s", cb.ExternalID, cb.Status)
+	}
+	if h.webhooks != nil {
+		ok, err := h.webhooks.TryMarkProcessed(c.UserContext(), webhookID, cb.ExternalID, cb.Status)
+		if err != nil {
+			h.logger.Error("webhook idempotency check failed", "error", err)
+		} else if !ok {
+			h.logger.Info("duplicate webhook ignored", "webhook_id", webhookID)
+			return c.JSON(model.XenditCallbackResponse{
+				Received: true,
+				Event:    "DUPLICATE_IGNORED",
+			})
+		}
 	}
 
 	h.logger.Info("xendit callback received",
@@ -71,4 +96,3 @@ func (h *CallbackHandler) verifySignature(body []byte, token, signature string) 
 	}
 	return false
 }
-

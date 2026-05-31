@@ -1,6 +1,8 @@
 package revenue
 
 import (
+	"strings"
+
 	"github.com/shopspring/decimal"
 )
 
@@ -66,4 +68,19 @@ func CalculateDynamicFee(amountIdr float64, tier string) FeeBreakdown {
 		AivoRevenueIdr: aivoFee,
 		NetAmountIdr:   netAmount,
 	}
+}
+
+// ResolveFeeTier maps host + KYC context to a fee tier constant.
+func ResolveFeeTier(host, kycStatus, accountType string) string {
+	host = strings.ToLower(host)
+	if strings.HasPrefix(host, "swap.") || kycStatus == "" || kycStatus == "UNVERIFIED" {
+		return TierNonKYC
+	}
+	if kycStatus == "APPROVED" && accountType == "INSTITUTION" {
+		return TierCorporate
+	}
+	if kycStatus == "APPROVED" {
+		return TierPersonal
+	}
+	return TierNonKYC
 }

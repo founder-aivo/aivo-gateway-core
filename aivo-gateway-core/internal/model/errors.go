@@ -15,6 +15,7 @@ const (
 	ErrCodeAmountTooHigh    = "AIVO_ERR_AMOUNT_TOO_HIGH"
 	ErrCodeInternal         = "AIVO_ERR_INTERNAL"
 	ErrCodeMalformed        = "AIVO_ERR_MALFORMED_JSON"
+	ErrCodeOnChainVerify    = "AIVO_ERR_ONCHAIN_VERIFY_FAILED"
 )
 
 type ApiErrorResponse struct {

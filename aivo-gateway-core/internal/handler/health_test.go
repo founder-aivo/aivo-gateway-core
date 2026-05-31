@@ -38,6 +38,8 @@ type mockHealthDB struct {
 	pingErr error
 }
 
+func (m *mockHealthDB) Ping(ctx context.Context) error { return m.pingErr }
+
 // HealthHandler interface helpers
 func newTestHealthHandler(dbPingErr, cachePingErr error) *HealthHandler {
 	return &HealthHandler{}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -38,11 +39,7 @@ func (c *Cache) IncrementRateLimit(ctx context.Context, key string) (int64, erro
 }
 
 func (c *Cache) Expire(ctx context.Context, key string, seconds int) error {
-	return c.Client.Expire(ctx, key, 0).Err()
-}
-
-func (c *Cache) SetExpire(ctx context.Context, key string, value interface{}, seconds int) error {
-	return c.Client.Set(ctx, key, value, 0).Err()
+	return c.Client.Expire(ctx, key, time.Duration(seconds)*time.Second).Err()
 }
 
 func (c *Cache) Get(ctx context.Context, key string) (string, error) {
@@ -54,7 +51,7 @@ func (c *Cache) Set(ctx context.Context, key string, value interface{}) error {
 }
 
 func (c *Cache) SetWithTTL(ctx context.Context, key string, value interface{}, seconds int) error {
-	return c.Client.Set(ctx, key, value, 0).Err()
+	return c.Client.Set(ctx, key, value, time.Duration(seconds)*time.Second).Err()
 }
 
 // RefreshableCache is an optional interface that cache implementations can satisfy

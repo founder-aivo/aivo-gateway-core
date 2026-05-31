@@ -9,20 +9,20 @@ func TestValidateSwapAmount(t *testing.T) {
 	tests := []struct {
 		name    string
 		amount  float64
+		method  string
 		wantErr bool
 	}{
-		{"Min valid", 10000, false},
-		{"Valid mid", 250000, false},
-		{"Max valid", 2000000, false},
-		{"Below min", 9999, true},
-		{"Above max", 2000001, true},
-		{"Way below", 0, true},
-		{"Way above", 10000000, true},
+		{"Min valid QRIS", 10000, "QRIS", false},
+		{"Valid mid QRIS", 250000, "QRIS", false},
+		{"Max QRIS", 5000000, "QRIS", false},
+		{"Below min", 9999, "QRIS", true},
+		{"Above QRIS max", 5000001, "QRIS", true},
+		{"Valid VA", 100000000, "BCA", false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateSwapAmount(tt.amount)
+			err := ValidateSwapAmount(tt.amount, tt.method)
 			hasErr := err != nil
 			if hasErr != tt.wantErr {
 				t.Errorf("amount=%.0f: got err=%v, want err=%v", tt.amount, hasErr, tt.wantErr)

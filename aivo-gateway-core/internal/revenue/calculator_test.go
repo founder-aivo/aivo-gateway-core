@@ -64,6 +64,15 @@ func TestCalculateFee(t *testing.T) {
 	}
 }
 
+func TestResolveFeeTier(t *testing.T) {
+	if got := ResolveFeeTier("swap.aivo.sh", "", ""); got != TierNonKYC {
+		t.Errorf("swap host tier = %s, want %s", got, TierNonKYC)
+	}
+	if got := ResolveFeeTier("api.aivo.sh", "APPROVED", "INSTITUTION"); got != TierCorporate {
+		t.Errorf("corporate tier = %s, want %s", got, TierCorporate)
+	}
+}
+
 func TestCalculateDynamicFee(t *testing.T) {
 	tests := []struct {
 		name        string

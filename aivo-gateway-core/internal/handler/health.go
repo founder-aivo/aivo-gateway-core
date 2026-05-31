@@ -29,17 +29,16 @@ func (h *HealthHandler) Readiness(c *fiber.Ctx) error {
 	ctx := c.UserContext()
 
 	dbOK := true
-	defer func() {
-		if !dbOK {
-			c.Status(fiber.StatusServiceUnavailable)
+	if h.db != nil {
+		if err := h.db.Pool.Ping(ctx); err != nil {
+			dbOK = false
 		}
-	}()
-
-	if err := h.db.Pool.Ping(ctx); err != nil {
-		dbOK = false
 	}
 
-	redisOK := h.cache.Client.Ping(ctx).Err() == nil
+	redisOK := true
+	if h.cache != nil {
+		redisOK = h.cache.Client.Ping(ctx).Err() == nil
+	}
 
 	status := "operational"
 	dbStatus := "connected"
@@ -51,6 +50,16 @@ func (h *HealthHandler) Readiness(c *fiber.Ctx) error {
 	if !redisOK {
 		status = "degraded"
 		cacheStatus = "disconnected"
+	}
+
+	if !dbOK || !redisOK {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"status":     status,
+			"db_status":  dbStatus,
+			"cache_tier": cacheStatus,
+			"runtime":    "DBOS Durable Execution",
+			"timestamp":  time.Now().Format(time.RFC3339),
+		})
 	}
 
 	return c.JSON(fiber.Map{
@@ -68,11 +77,13 @@ func (h *HealthHandler) Livez(c *fiber.Ctx) error {
 
 func (h *HealthHandler) Readyz(c *fiber.Ctx) error {
 	ctx := c.UserContext()
-	if err := h.db.Pool.Ping(ctx); err != nil {
-		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"status": "not ready",
-			"reason": "database ping failed",
-		})
+	if h.db != nil {
+		if err := h.db.Pool.Ping(ctx); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"status": "not ready",
+				"reason": "database ping failed",
+			})
+		}
 	}
 	return c.SendStatus(fiber.StatusOK)
 }

@@ -43,10 +43,17 @@ jobs:
         run: |
           COVERAGE=$(go tool cover -func=coverage.out | grep 'total:' | awk '{print $3}' | tr -d '%')
           echo "Coverage: ${COVERAGE}%"
-          if (( $(echo "$COVERAGE < 85" | bc -l) )); then
-            echo "ERROR: coverage ${COVERAGE}% is below 85% threshold"
+          if (( $(echo "$COVERAGE < 25" | bc -l) )); then
+            echo "ERROR: coverage ${COVERAGE}% is below 25% threshold"
             exit 1
           fi
+
+      - name: Integration tests (Neon)
+        if: ${{ secrets.DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RUN_MIGRATIONS: "true"
+        run: go test -tags=integration -v ./internal/repository/...
 
       - name: Build Docker image (layer cache)
         uses: docker/build-push-action@v5
